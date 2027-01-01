@@ -30,6 +30,10 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zephyr/input/input.h>
 #endif
 
+#if CONFIG_ZMK_SPLIT_PERIPHERAL_DISCONNECTED_SLEEP_TIMEOUT > 0
+#include <zmk/split/bluetooth/peripheral.h>
+#endif
+
 bool is_usb_power_present(void) {
 #if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
     return zmk_usb_is_powered();
@@ -46,6 +50,15 @@ static uint32_t activity_last_uptime;
 
 #if IS_ENABLED(CONFIG_ZMK_SLEEP)
 #define MAX_SLEEP_MS CONFIG_ZMK_IDLE_SLEEP_TIMEOUT
+
+static int32_t max_sleep_ms(void) {
+#if CONFIG_ZMK_SPLIT_PERIPHERAL_DISCONNECTED_SLEEP_TIMEOUT > 0
+    if (!zmk_split_bt_peripheral_is_connected()) {
+        return CONFIG_ZMK_SPLIT_PERIPHERAL_DISCONNECTED_SLEEP_TIMEOUT;
+    }
+#endif
+    return MAX_SLEEP_MS;
+}
 #endif
 
 int raise_event(void) {
@@ -75,7 +88,7 @@ void activity_work_handler(struct k_work *work) {
     int32_t current = k_uptime_get();
     int32_t inactive_time = current - activity_last_uptime;
 #if IS_ENABLED(CONFIG_ZMK_SLEEP)
-    if (inactive_time > MAX_SLEEP_MS && !is_usb_power_present()) {
+    if (inactive_time > max_sleep_ms() && !is_usb_power_present()) {
         // Put devices in suspend power mode before sleeping
         set_state(ZMK_ACTIVITY_SLEEP);
 

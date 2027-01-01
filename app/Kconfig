@@ -422,6 +422,14 @@ config ZMK_IDLE_SLEEP_TIMEOUT
     int "Milliseconds of inactivity before entering deep sleep"
     default 900000
 
+config ZMK_SPLIT_PERIPHERAL_DISCONNECTED_SLEEP_TIMEOUT
+    int "Milliseconds of inactivity before entering deep sleep while not connected to the central"
+    depends on ZMK_SPLIT_BLE && !ZMK_SPLIT_ROLE_CENTRAL
+    default 0
+    help
+      Replaces ZMK_IDLE_SLEEP_TIMEOUT on a split peripheral while it has no
+      connection to the central. Set to 0 to disable.
+
 endif # ZMK_SLEEP
 
 config ZMK_EXT_POWER
