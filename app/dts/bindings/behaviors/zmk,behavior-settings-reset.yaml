@@ -1,0 +1,16 @@
+# Copyright (c) 2026 The ZMK Contributors
+# SPDX-License-Identifier: MIT
+
+description: |
+  Wireless Split Keyboard Settings Reset. Requires the zmk,settings-reset-retention chosen node to
+  point to a retention area that survives a soft reset.
+
+compatible: "zmk,behavior-settings-reset"
+
+include: zero_param.yaml
+
+properties:
+  hold-time-ms:
+    type: int
+    required: true
+    description: Minimum time the reset key must be held

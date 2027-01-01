@@ -8,7 +8,7 @@ These settings will be saved after certain events and loaded on boot.
 For instance, bond information for [paired Bluetooth hosts](../features/bluetooth.md) are stored in this partition so that users do not need to pair to each device again after the controller loses power.
 
 Persisted settings are **not** cleared by flashing regular ZMK firmware: this is by design, since modifications like keymap changes should not cause users to lose their Bluetooth pairings.
-They can only be cleared by setting a special Kconfig symbol or flashing a special firmware build as documented below.
+To clear all settings, use a reset firmware or, on keyboards that support it, a keymap reset behavior.
 
 Below is a non-comprehensive list of ZMK features that utilize persisted settings.
 
@@ -53,3 +53,17 @@ Please follow the full procedure described in [troubleshooting](../troubleshooti
 [ZMK Studio](../features/studio.md)-specific settings can be easily cleared using the "Restore Stock Settings" button in the header of the Studio client.
 
 :::
+
+### Resetting from the Aspara Flat Keymap
+
+With current firmware on both halves and the halves connected to each other:
+
+1. Activate layer 1 (the cursor layer) by holding the right Space key.
+2. Hold F11. The indicators on both halves flash yellow-green (50 ms on, every 500 ms).
+3. Keep holding for three seconds, until the keyboard reboots.
+
+Releasing F11 within three seconds cancels the reset. F11 still works normally on the base layer. The behavior can also be assigned to any other key, and appears as `settings_reset` in ZMK Studio.
+
+Both halves clear their settings partitions and reboot into the same firmware; no reflashing is needed. This clears Bluetooth bonds, including the split pairing, and saved Studio changes. Forget the keyboard on each previously paired host, then pair it again.
+
+Nothing is cleared if the halves are not connected: the indicator keeps flashing while the key is held, and stops when it is released. If power or the split connection is lost during the reset and the halves can no longer pair, use a [reset firmware](../troubleshooting/connection-issues.mdx#reset-split-keyboard-procedure) built with Aspara Flat's flash partition layout on both halves.

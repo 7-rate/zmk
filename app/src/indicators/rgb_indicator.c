@@ -15,6 +15,7 @@
 #include <zephyr/logging/log.h>
 
 #include <zmk/event_manager.h>
+#include <zmk/rgb_indicator.h>
 #include <zmk/split/transport/types.h>
 
 #if !DT_HAS_CHOSEN(zmk_indicator)
@@ -29,6 +30,9 @@
 #define RGB_INDICATOR_ANIMATION_PERIOD_MS 500
 #define RGB_INDICATOR_ANIMATION_CYCLE_MS (RGB_INDICATOR_ANIMATION_PERIOD_MS * 2U)
 #define RGB_INDICATOR_REFRESH_PERIOD_MS 33
+/* 500 ms period, 10 % duty */
+#define RGB_INDICATOR_RESET_BLINK_ON_MS 50
+#define RGB_INDICATOR_RESET_BLINK_OFF_MS 450
 
 LOG_MODULE_DECLARE(zmk, 4);
 
@@ -63,6 +67,8 @@ static bool initialized;
 static uint8_t animation_blue_brightness;
 static bool ready_warning_logged;
 static bool refresh_timer_running;
+static bool reset_blink_active;
+static bool reset_blink_lit;
 
 #if IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
 
@@ -103,6 +109,11 @@ static struct led_rgb color_blue(void) { return color_blue_level(RGB_INDICATOR_B
 
 static struct led_rgb color_green(void) {
     return (struct led_rgb){.r = 0, .g = RGB_INDICATOR_BRIGHTNESS, .b = 0};
+}
+
+static struct led_rgb color_yellow_green(void) {
+    return (struct led_rgb){
+        .r = RGB_INDICATOR_BRIGHTNESS / 2, .g = RGB_INDICATOR_BRIGHTNESS, .b = 0};
 }
 
 static uint8_t animation_sine_wave_0_to_255(uint32_t elapsed_ms) {
@@ -166,7 +177,9 @@ static bool render_pixels(void) {
     LOG_DBG("Rendering RGB indicator (mode: %d, active profile index: %d, connected: %d)", mode,
             state.active_profile_index, state.connected);
 
-    if (mode == ZMK_SPLIT_RGB_INDICATOR_MODE_USB) {
+    if (reset_blink_active) {
+        fill_pixels(reset_blink_lit ? color_yellow_green() : color_off());
+    } else if (mode == ZMK_SPLIT_RGB_INDICATOR_MODE_USB) {
         fill_pixels(color_green());
     } else if (mode == ZMK_SPLIT_RGB_INDICATOR_MODE_BLE_CONNECTED) {
 #if IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
@@ -195,6 +208,32 @@ static bool render_pixels(void) {
 static void update_animation_state(struct k_work *work);
 
 K_WORK_DEFINE(apply_rgb_indicator_work, update_animation_state);
+
+static void reset_blink_handler(struct k_work *work) {
+    if (!initialized || !reset_blink_active) {
+        return;
+    }
+
+    reset_blink_lit = !reset_blink_lit;
+    render_pixels();
+    k_work_reschedule(k_work_delayable_from_work(work),
+                      K_MSEC(reset_blink_lit ? RGB_INDICATOR_RESET_BLINK_ON_MS
+                                             : RGB_INDICATOR_RESET_BLINK_OFF_MS));
+}
+
+static K_WORK_DELAYABLE_DEFINE(reset_blink_work, reset_blink_handler);
+
+void zmk_rgb_indicator_set_settings_reset_blink(bool active) {
+    reset_blink_active = active;
+    reset_blink_lit = false;
+
+    if (active) {
+        k_work_reschedule(&reset_blink_work, K_NO_WAIT);
+    } else {
+        k_work_cancel_delayable(&reset_blink_work);
+        k_work_submit(&apply_rgb_indicator_work);
+    }
+}
 
 static void refresh_tick_handler(struct k_timer *timer) {
     ARG_UNUSED(timer);

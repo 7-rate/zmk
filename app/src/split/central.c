@@ -118,6 +118,12 @@ int zmk_split_central_invoke_behavior(uint8_t source, struct zmk_behavior_bindin
     return active_transport->api->send_command(source, command);
 };
 
+bool zmk_split_central_peripherals_connected(void) {
+    return active_transport && active_transport->api && active_transport->api->get_status &&
+           active_transport->api->get_status().connections ==
+               ZMK_SPLIT_TRANSPORT_CONNECTIONS_STATUS_ALL_CONNECTED;
+}
+
 int zmk_split_central_update_rgb_indicator(uint8_t mode, uint8_t active_profile_index,
                                            bool connected) {
     if (!active_transport || !active_transport->api ||

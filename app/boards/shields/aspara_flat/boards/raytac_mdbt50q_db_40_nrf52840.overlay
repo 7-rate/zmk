@@ -8,6 +8,16 @@
 / {
     chosen {
         zephyr,code-partition = &code_partition;
+        zmk,settings-reset-retention = &settings_reset_retention;
+    };
+};
+
+// GPREGRET (gpregret1) belongs to the bootloader; gpregret2 is unused.
+&gpregret2 {
+    settings_reset_retention: retention@0 {
+        compatible = "zephyr,retention";
+        status = "okay";
+        reg = <0x0 0x1>;
     };
 };
 

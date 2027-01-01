@@ -23,6 +23,16 @@
         zephyr,led-strip = &led_strip;
     };
 
+    behaviors {
+        // Invoked on the peripheral, so the node name must be at most 8 characters.
+        settings_reset: setreset {
+            compatible = "zmk,behavior-settings-reset";
+            #binding-cells = <0>;
+            display-name = "settings_reset";
+            hold-time-ms = <3000>;
+        };
+    };
+
     default_transform: keymap_transform_0 {
         compatible = "zmk,matrix-transform";
         rows = <6>;

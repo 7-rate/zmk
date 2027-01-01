@@ -38,6 +38,8 @@ int zmk_split_central_invoke_behavior(uint8_t source, struct zmk_behavior_bindin
 int zmk_split_central_update_rgb_indicator(uint8_t mode, uint8_t active_profile_index,
                                            bool connected);
 
+bool zmk_split_central_peripherals_connected(void);
+
 // Called by a transport once a peripheral can receive RGB indicator updates.
 void zmk_split_central_rgb_indicator_ready_hook(void);
 

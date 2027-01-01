@@ -15,7 +15,7 @@
 #define META 3
 
 / {
-        macros {
+    macros {
         bt_0: bt_profile_macro_0 {
             compatible = "zmk,behavior-macro";
             #binding-cells = <0>;
@@ -57,7 +57,7 @@
 
         cursol_layer{
             bindings = <
-                 &trans      &trans    &trans    &trans    &trans    &trans                 &trans    &trans    &trans      &trans     &trans      &trans      &trans      &trans
+                 &trans      &trans    &trans    &trans    &trans    &trans                 &trans    &trans    &trans      &trans     &trans      &trans      &settings_reset &trans
     &trans       &trans      &trans    &trans    &trans    &trans    &trans    &trans       &trans    &trans    &trans      &trans     &trans      &trans      &trans      &trans
     &trans       &trans      &trans    &trans    &trans    &trans    &trans                 &trans    &kp HOME  &kp END     &trans     &kp PGUP    &trans      &trans
     &trans       &trans      &kp BSPC  &kp DEL   &trans    &trans    &trans                 &kp LEFT  &kp UP    &kp DOWN    &kp RIGHT  &kp PGDN    &trans      &trans      &trans
