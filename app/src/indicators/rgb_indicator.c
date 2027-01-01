@@ -302,6 +302,16 @@ void zmk_split_central_transport_status_changed_hook(struct zmk_split_transport_
     k_work_submit(&apply_rgb_indicator_work);
 }
 
+void zmk_split_central_rgb_indicator_ready_hook(void) {
+    if (!initialized) {
+        return;
+    }
+
+    refresh_state_requested = true;
+    force_sync_requested = true;
+    k_work_submit(&apply_rgb_indicator_work);
+}
+
 #else
 
 int zmk_split_peripheral_handle_rgb_indicator_sync(uint8_t mode, uint8_t active_profile_index,

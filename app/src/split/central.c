@@ -29,6 +29,8 @@ zmk_split_central_transport_status_changed_hook(struct zmk_split_transport_statu
     ARG_UNUSED(status);
 }
 
+__attribute__((weak)) void zmk_split_central_rgb_indicator_ready_hook(void) {}
+
 #if IS_ENABLED(CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING)
 
 static uint8_t peripheral_battery_levels[ZMK_SPLIT_CENTRAL_PERIPHERAL_COUNT] = {0};

@@ -23,6 +23,7 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/ble.h>
 #include <zmk/behavior.h>
 #include <zmk/sensors.h>
+#include <zmk/split/central.h>
 #include <zmk/split/transport/central.h>
 #include <zmk/split/bluetooth/uuid.h>
 #include <zmk/split/bluetooth/service.h>
@@ -537,6 +538,13 @@ static void update_peripherals_selected_physical_layout(struct k_work *_work) {
 K_WORK_DEFINE(update_peripherals_selected_layouts_work,
               update_peripherals_selected_physical_layout);
 
+// Writes are dropped until the handle is discovered and the link is encrypted, in either order.
+static void notify_rgb_indicator_ready(struct peripheral_slot *slot) {
+    if (slot->update_rgb_indicator && bt_conn_get_security(slot->conn) >= BT_SECURITY_L2) {
+        zmk_split_central_rgb_indicator_ready_hook();
+    }
+}
+
 static uint8_t split_central_chrc_discovery_func(struct bt_conn *conn,
                                                  const struct bt_gatt_attr *attr,
                                                  struct bt_gatt_discover_params *params) {
@@ -626,6 +634,7 @@ static uint8_t split_central_chrc_discovery_func(struct bt_conn *conn,
                                 BT_UUID_DECLARE_128(ZMK_SPLIT_BT_UPDATE_RGB_INDICATOR_UUID))) {
             LOG_DBG("Found update RGB indicator handle");
             slot->update_rgb_indicator = bt_gatt_attr_value_handle(attr);
+            notify_rgb_indicator_ready(slot);
 #if IS_ENABLED(CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING)
         } else if (!bt_uuid_cmp(((struct bt_gatt_chrc *)attr->user_data)->uuid,
                                 BT_UUID_BAS_BATTERY_LEVEL)) {
@@ -992,7 +1001,15 @@ static void split_central_disconnected(struct bt_conn *conn, uint8_t reason) {
 static void split_central_security_changed(struct bt_conn *conn, bt_security_t level,
                                            enum bt_security_err err) {
     struct peripheral_slot *slot = peripheral_slot_for_conn(conn);
-    if (!slot || !slot->selected_physical_layout_handle) {
+    if (!slot) {
+        return;
+    }
+
+    if (!err) {
+        notify_rgb_indicator_ready(slot);
+    }
+
+    if (!slot->selected_physical_layout_handle) {
         return;
     }
 
