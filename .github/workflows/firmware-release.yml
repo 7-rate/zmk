@@ -1,7 +1,7 @@
 name: Firmware Release
 
 # Tag を push したときに task build (west build) で left/right の firmware をビルドし、
-# aspara_flat_left_[tag].uf2 / aspara_flat_right_[tag].uf2 として GitHub Release に添付する。
+# aspara_flat_left_[tag].uf2 / .hex, aspara_flat_right_[tag].uf2 / .hex として GitHub Release に添付する。
 # リポジトリのActionsポリシーでマーケットプレイスのアクション(uses:)が禁止されているため、
 # checkout・リリース作成も含めてすべて git / gh / docker コマンドのみで実行する。
 on:
@@ -43,9 +43,11 @@ jobs:
           mkdir -p dist
           cp app/build/left/zephyr/zmk.uf2 "dist/aspara_flat_left_${GITHUB_REF_NAME}.uf2"
           cp app/build/right/zephyr/zmk.uf2 "dist/aspara_flat_right_${GITHUB_REF_NAME}.uf2"
+          cp app/build/left/zephyr/zmk.hex "dist/aspara_flat_left_${GITHUB_REF_NAME}.hex"
+          cp app/build/right/zephyr/zmk.hex "dist/aspara_flat_right_${GITHUB_REF_NAME}.hex"
 
       - name: Publish GitHub Release
         run: |
-          gh release create "${GITHUB_REF_NAME}" dist/*.uf2 \
+          gh release create "${GITHUB_REF_NAME}" dist/*.uf2 dist/*.hex \
             --title "${GITHUB_REF_NAME}" \
             --generate-notes
